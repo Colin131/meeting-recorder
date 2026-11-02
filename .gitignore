@@ -1,0 +1,19 @@
+# Build artifacts
+build/
+dist/
+DerivedData/
+
+# Xcode user-specific (per-user IDE state)
+**/xcuserdata/
+**/*.xcworkspace/xcuserdata/
+
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+Package.resolved
+
+# OS
+*.swp
+*.swo

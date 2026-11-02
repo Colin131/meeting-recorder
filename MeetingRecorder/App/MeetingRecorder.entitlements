@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Microphone access (required by hardened runtime for AVAudioEngine input) -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+
+    <!-- Outbound network access for OpenRouter API -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+
+    <!-- Allow JIT/loadable executable pages so AVAudioEngine + AAC encoder work
+         under hardened runtime without crashing -->
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+</dict>
+</plist>

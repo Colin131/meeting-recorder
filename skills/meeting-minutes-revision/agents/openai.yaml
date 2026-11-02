@@ -1,0 +1,4 @@
+interface:
+  display_name: "Meeting Minutes Revision"
+  short_description: "Revise local meeting notes with optional user-owned sync."
+  default_prompt: "Use $meeting-minutes-revision to revise newly generated meeting Markdown files locally."
