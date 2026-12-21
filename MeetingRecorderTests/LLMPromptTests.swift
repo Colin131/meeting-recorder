@@ -153,3 +153,19 @@ final class LocalWhisperIntegrationTests: XCTestCase {
         )
     }
 }
+
+final class OpenAICompatibleTests: XCTestCase {
+    func testCompatibleRequests() throws {
+        let provider = AzureOpenAIProvider(apiKey: "dummy", endpoint: "https://api.openai.com/v1/",
+            chatDeployment: "chat-test", transcriptionDeployment: "audio-test", apiVersion: "", compatible: true)
+        for path in ["chat/completions", "audio/transcriptions"] {
+            let request = try provider.request(path: path, deployment: "unused")
+            XCTAssertEqual(request.url?.absoluteString, "https://api.openai.com/v1/" + path)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer dummy")
+            XCTAssertNil(request.value(forHTTPHeaderField: "api-key"))
+        }
+        XCTAssertEqual(provider.chatRequestBody(transcript: "test")["model"] as? String, "chat-test")
+        XCTAssertNil(OpenAIKey.base("http://example.com"))
+        XCTAssertNil(OpenAIKey.base("https://user@example.com/v1"))
+    }
+}

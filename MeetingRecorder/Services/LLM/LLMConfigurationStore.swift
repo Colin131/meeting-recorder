@@ -28,3 +28,9 @@ enum LLMConfigurationStore {
         )
     }
 }
+
+struct OpenAISettings {
+    var endpoint = UserDefaults.standard.string(forKey: "openAIBaseURL") ?? "https://api.openai.com/v1"
+    var chat = UserDefaults.standard.string(forKey: "openAIChat") ?? "gpt-4.1-mini"
+    var audio = UserDefaults.standard.string(forKey: "openAIAudio") ?? "gpt-4o-mini-transcribe"
+}

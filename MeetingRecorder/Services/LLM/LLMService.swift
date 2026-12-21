@@ -49,6 +49,14 @@ final class LLMService {
         switch configuration.providerKind {
         case .gemini:
             summaryProvider = GeminiProvider(apiKey: configuration.geminiAPIKey, model: configuration.geminiModel)
+        case .openAI:
+            let settings = configuration.openAI
+            summaryProvider = AzureOpenAIProvider(
+                apiKey: OpenAIKey.read(settings.endpoint),
+                endpoint: settings.endpoint,
+                chatDeployment: settings.chat.trimmingCharacters(in: .whitespacesAndNewlines),
+                transcriptionDeployment: settings.audio.trimmingCharacters(in: .whitespacesAndNewlines),
+                apiVersion: "", compatible: true)
         case .azureOpenAI:
             summaryProvider = AzureOpenAIProvider(
                 apiKey: configuration.azureAPIKey,

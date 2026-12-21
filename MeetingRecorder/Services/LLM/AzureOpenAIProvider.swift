@@ -7,12 +7,31 @@ private let azureLogger = Logger(subsystem: "com.meetingrecorder", category: "Az
 /// - Chat summaries: /openai/deployments/{deployment}/chat/completions
 /// - Audio transcription: /openai/deployments/{deployment}/audio/transcriptions
 struct AzureOpenAIProvider: LLMProvider {
-    let name = "Azure OpenAI"
+    var name: String { compatible ? "OpenAI Compatible" : "Azure OpenAI" }
+
+    func request(path: String, deployment: String) throws -> URLRequest {
+        let url: URL
+        if compatible {
+            guard let base = OpenAIKey.base(endpoint) else { throw LLMError.invalidResponse }
+            url = base.appendingPathComponent(path)
+        } else {
+            guard let azure = URL(string: "\(normalizedEndpoint)/openai/deployments/\(deployment)/\(path)?api-version=\(effectiveAPIVersion)") else {
+                throw LLMError.invalidResponse
+            }
+            url = azure
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(compatible ? "Bearer \(apiKey)" : apiKey,
+                         forHTTPHeaderField: compatible ? "Authorization" : "api-key")
+        return request
+    }
     let apiKey: String
     let endpoint: String
     let chatDeployment: String
     let transcriptionDeployment: String
     let apiVersion: String
+    var compatible = false
 
     func generateSummary(transcript: String) async throws -> MeetingSummary {
         let text = try await callChatCompletions(body: chatRequestBody(transcript: transcript))
@@ -21,12 +40,14 @@ struct AzureOpenAIProvider: LLMProvider {
 
     func chatRequestBody(transcript: String) -> [String: Any] {
         // Newer Azure GPT deployments reject custom temperature values; omission is compatible across models.
-        [
+        var body: [String: Any] = [
             "messages": [
                 ["role": "system", "content": LLMPrompt.system],
                 ["role": "user", "content": LLMPrompt.userPrompt(transcript: transcript)]
             ]
         ]
+        if compatible { body["model"] = chatDeployment }
+        return body
     }
 
     func generateSummaryFromAudio(audioURL: URL) async throws -> MeetingSummary {
@@ -41,21 +62,15 @@ struct AzureOpenAIProvider: LLMProvider {
             throw LLMError.invalidAPIKey
         }
 
-        guard let url = URL(string: "\(normalizedEndpoint)/openai/deployments/\(transcriptionDeployment)/audio/transcriptions?api-version=\(effectiveAPIVersion)") else {
-            throw LLMError.invalidResponse
-        }
-
         let boundary = "Boundary-\(UUID().uuidString)"
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(apiKey, forHTTPHeaderField: "api-key")
+        var request = try request(path: "audio/transcriptions", deployment: transcriptionDeployment)
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 300
 
         let audioData = try Data(contentsOf: audioURL)
         request.httpBody = multipartBody(
             boundary: boundary,
-            fields: ["response_format": "text"],
+            fields: compatible ? ["model": transcriptionDeployment, "response_format": "json"] : ["response_format": "text"],
             fileField: "file",
             fileName: audioURL.lastPathComponent,
             mimeType: mimeType(for: audioURL.pathExtension.lowercased()),
@@ -74,13 +89,7 @@ struct AzureOpenAIProvider: LLMProvider {
             throw LLMError.invalidAPIKey
         }
 
-        guard let url = URL(string: "\(normalizedEndpoint)/openai/deployments/\(chatDeployment)/chat/completions?api-version=\(effectiveAPIVersion)") else {
-            throw LLMError.invalidResponse
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(apiKey, forHTTPHeaderField: "api-key")
+        var request = try request(path: "chat/completions", deployment: chatDeployment)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 300
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -138,6 +147,10 @@ struct AzureOpenAIProvider: LLMProvider {
         }
         switch httpResponse.statusCode {
         case 200:
+            if compatible {
+                struct Transcript: Decodable { let text: String }
+                return try JSONDecoder().decode(Transcript.self, from: data).text
+            }
             let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !text.isEmpty else { throw LLMError.invalidResponse }
             return text

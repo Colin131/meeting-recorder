@@ -173,6 +173,10 @@ struct LLMSettingsView: View {
                 }
             }
 
+            if vm.llmProvider == .openAI {
+                OpenAISection(cloud: vm.transcriptionProvider == .cloud)
+            }
+
             if vm.llmProvider == .gemini {
                 Section("Gemini") {
                 LabeledContent("Gemini API Key") {
@@ -374,5 +378,45 @@ struct AudioSettingsView: View {
         .formStyle(.grouped)
         .padding()
         .onAppear { vm.refreshAvailableInputDevices() }
+    }
+}
+
+private struct OpenAISection: View {
+    let cloud: Bool
+    @AppStorage("openAIBaseURL") private var endpoint = OpenAISettings().endpoint
+    @AppStorage("openAIChat") private var chat = OpenAISettings().chat
+    @AppStorage("openAIAudio") private var audio = OpenAISettings().audio
+    @State private var key = ""
+    @State private var failed = false
+    private var english: Bool { L10n.isEnglish }
+
+    var body: some View {
+        Section("OpenAI Compatible") {
+            TextField("Base URL", text: $endpoint)
+                .onChange(of: endpoint, initial: true) { _, value in
+                    key = OpenAIKey.read(value)
+                    failed = false
+                }
+            if let url = OpenAIKey.base(endpoint) {
+                SecureField("API Key", text: Binding(get: { key }, set: { value in
+                    key = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    failed = !OpenAIKey.save(key, to: url)
+                }))
+                .id(url)
+                if failed {
+                    Text(english ? "Could not save to Keychain." : "无法保存到钥匙串。").foregroundStyle(.red)
+                } else if !key.isEmpty {
+                    Text(english ? "Saved in Keychain" : "已存入钥匙串").font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(english ? "Enter an HTTPS base URL." : "请输入 HTTPS 接口地址。").foregroundStyle(.red)
+            }
+            TextField(english ? "Chat model" : "纪要模型", text: $chat)
+            if cloud {
+                TextField(english ? "Transcription model" : "转录模型", text: $audio)
+            }
+            Text(english ? "For OpenAI, keep https://api.openai.com/v1 and paste your API key. Each URL uses a separate key." : "使用 OpenAI 官方服务时，保留 https://api.openai.com/v1，粘贴 API Key 即可。每个地址单独保存密钥。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }

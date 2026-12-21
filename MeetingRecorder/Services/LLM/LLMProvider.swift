@@ -1,6 +1,7 @@
 import Foundation
 
 enum LLMProviderKind: String, CaseIterable, Identifiable {
+    case openAI
     case gemini
     case azureOpenAI = "azureOpenAI"
 
@@ -8,6 +9,7 @@ enum LLMProviderKind: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
+        case .openAI: return "OpenAI Compatible"
         case .gemini: return "Gemini"
         case .azureOpenAI: return "Azure OpenAI"
         }
@@ -39,6 +41,7 @@ struct LLMConfiguration {
     var azureChatDeployment: String
     var azureTranscriptionDeployment: String
     var azureAPIVersion: String
+    var openAI = OpenAISettings()
 }
 
 protocol AudioTranscriber {
