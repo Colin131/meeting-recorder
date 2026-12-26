@@ -142,3 +142,7 @@ MeetingRecorderTests/
 ```
 
 Xcode 工程由根目录的 `project.yml` 生成。
+
+## License
+
+Original work in this repository is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Third-party materials remain subject to their respective terms.
